@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gesta Anatómica: El Gremio del Dibujo</title>
+    <style>
+        /* Paleta de colores medievales: Beiges y Marrones */
+        :root {
+            --bg-parchment: #f4eae1;
+            --bg-card: #e9d9c9;
+            --border-dark: #4a2c11;
+            --text-dark: #3d2314;
+            --btn-brown: #8c6239;
+            --btn-hover: #6f4e2f;
+            --flash-correct: rgba(46, 117, 89, 0.8);
+            --flash-incorrect: rgba(166, 45, 45, 0.8);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Georgia', serif;
+            background-color: var(--bg-parchment);
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        /* Efecto de destello */
+        body.correct-flash { background-color: var(--flash-correct); }
+        body.incorrect-flash { background-color: var(--flash-incorrect); }
+
+        .game-container {
+            width: 90%;
+            max-width: 600px;
+            background-color: var(--bg-card);
+            border: 4px double var(--border-dark);
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0px 10px 25px rgba(0,0,0,0.15);
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            font-family: 'Georgia', serif;
+            color: var(--border-dark);
+            border-bottom: 2px dashed var(--border-dark);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Pantalla de inicio y Avatares */
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .avatar-option {
+            background-color: var(--bg-parchment);
+            border: 2px solid var(--border-dark);
+            padding: 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.2s ease;
+        }
+
+        .avatar-option:hover {
+            background-color: var(--btn-brown);
+            color: var(--bg-parchment);
+            transform: scale(1.03);
+        }
+
+        .avatar-option.selected {
+            background-color: var(--border-dark);
+            color: var(--bg-parchment);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        /* Interfaz de Juego */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.1em;
+            border-bottom: 1px solid var(--border-dark);
+            padding-bottom: 10px;
+        }
+
+        .hearts { color: #a62d2d; font-size: 1.3em; }
+
+        .question-text {
+            font-size: 1.25em;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: var(--bg-parchment);
+            border: 2px solid var(--border-dark);
+            color: var(--text-dark);
+            padding: 14px 20px;
+            font-size: 1.05em;
+            font-family: 'Georgia', serif;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.2s;
+        }
+
+        .option-btn:hover {
+            background-color: var(--btn-brown);
+            color: var(--bg-parchment);
+        }
+
+        /* Botones de acción principales */
+        .action-btn {
+            background-color: var(--border-dark);
+            color: var(--bg-parchment);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            font-family: 'Georgia', serif;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-top: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .action-btn:hover { background-color: var(--btn-hover); }
+        .action-btn:disabled { background-color: #ccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <!-- PANTALLA DE INICIO -->
+        <div id="start-screen">
+            <h1>Gesta Anatómica</h1>
+            <p>Saludos, aspirante a Maestro Artista. Antes de iniciar vuestro viaje por los 10 niveles del saber de piernas y pies, elegid vuestra herramienta de confianza:</p>
+            
+            <div class="avatar-grid">
+                <div class="avatar-option" onclick="selectAvatar('🖌️ Pincel Real')">🖌️ Pincel Real</div>
+                <div class="avatar-option" onclick="selectAvatar('✏️ Lápiz del Escudero')">✏️ Lápiz del Escudero</div>
+                <div class="avatar-option" onclick="selectAvatar('🎨 Paleta del Alquimista')">🎨 Paleta del Alquimista</div>
+                <div class="avatar-option" onclick="selectAvatar('✒️ Pluma del Monje')">✒️ Pluma del Monje</div>
+            </div>
+
+            <button id="start-btn" class="action-btn" disabled onclick="startGame()">Comenzar la Gesta</button>
+        </div>
+
+        <!-- PANTALLA DE JUEGO -->
+        <div id="game-screen" class="hidden">
+            <div class="status-bar">
+                <div id="player-identity">Avatar: 🖌️</div>
+                <div id="level-indicator">Nivel: 1/10</div>
+                <div id="lives-indicator" class="hearts">❤️ ❤️ ❤️</div>
+            </div>
+            
+            <div class="question-text" id="question-box">Cargando misterio anatómico...</div>
+            
+            <div class="options-list" id="options-box">
+                <!-- Se inyectan dinámicamente -->
+            </div>
+        </div>
+
+        <!-- PANTALLA FINAL -->
+        <div id="end-screen" class="hidden">
+            <h1 id="end-title">Fin de la Gesta</h1>
+            <p id="end-message"></p>
+            <button class="action-btn" onclick="resetGame()">Intentar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        // Banco de preguntas basado estrictamente en el texto del Capítulo 6
+        const quizData = [
+            {
+                q: "¿En qué tres partes principales se pueden dividir las piernas para organizar mejor el dibujo según el canon?",
+                options: ["Cadera, rodilla y tobillo", "Muslo, pierna y pie", "Fémur, rótula y falanges", "Músculo, hueso y tendón"],
+                correct: 1
+            },
+            {
+                q: "Según los cánones del pie, ¿cuál es el rasgo distintivo del 'Pie Griego'?",
+                options: ["El dedo gordo es el más largo", "Todos los dedos tienen longitudes uniformes", "El segundo dedo es el más largo", "Los últimos dos dedos se retraen radicalmente"],
+                correct: 2
+            },
+            {
+                q: "De acuerdo con González (2021), ¿qué basta con recordar para empezar a dibujar las estructuras anatómicas más visibles?",
+                options: ["El nombre de cada músculo", "La forma general de la estructura", "La perspectiva exacta del talón", "La posición exacta de los huesos"],
+                correct: 1
+            },
+            {
+                q: "¿Qué técnica geométrica se menciona como muy utilizada para simplificar la parte principal del pie antes de añadir detalles?",
+                options: ["Un cilindro o esfera", "Un óvalo estilizado", "Un prisma o un triángulo", "Un cubo perfecto"],
+                correct: 2
+            },
+            {
+                q: "¿Cuál es uno de los puntos anatómicos que suele generar mayor dificultad por conectar dos segmentos con formas diferentes?",
+                options: ["El tobillo", "El empeine", "La rodilla", "El talón"],
+                correct: 2
+            },
+            {
+                q: "¿Cómo se clasifica un pie cuya disposición de dedos muestra al dedo gordo como el más largo?",
+                options: ["Pie Egipcio", "Pie Cuadrado", "Pie Romano", "Pie Estrecho"],
+                correct: 0
+            },
+            {
+                q: "Si un pie presenta 'más contraste entre la parte más ancha del pie y su punta', estructuralmente se define como un:",
+                options: ["Pie ancho", "Pie estrecho o afilado", "Pie griego", "Pie cuadrado"],
+                correct: 1
+            },
+            {
+                q: "Al construir una figura en movimiento, ¿con qué recurso se recomienda comenzar para indicar la dirección general del cuerpo?",
+                options: ["Un esqueleto simplificado", "Un sombreado por achurado", "Una línea de acción", "El contorno definitivo de los músculos"],
+                correct: 2
+            },
+            {
+                q: "Completa la gran máxima de González (2021): 'Lo que está por debajo también...'",
+                options: ["...es invisible para el ojo del artista", "...da forma a lo que vemos por encima", "...determina la velocidad del movimiento", "...limita el alcance de las sombras"],
+                correct: 1
+            },
+            {
+                q: "Al dibujar una persona caminando, ¿cómo actúan las piernas y los pies?",
+                options: ["Como elementos independientes en la escena", "De forma aislada según el cómic", "Como un sistema conjunto que permite el desplazamiento", "Únicamente en función del balanceo de los brazos"],
+                correct: 2
+            }
+        ];
+
+        let currentLevel = 0;
+        let lives = 3;
+        let chosenAvatar = "";
+
+        function selectAvatar(avatarName) {
+            chosenAvatar = avatarName;
+            document.querySelectorAll('.avatar-option').forEach(opt => {
+                opt.classList.remove('selected');
+                if(opt.textContent === avatarName) opt.classList.add('selected');
+            });
+            document.getElementById('start-btn').disabled = false;
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('player-identity').textContent = `Héroe: ${chosenAvatar}`;
+            loadLevel();
+        }
+
+        function loadLevel() {
+            if (currentLevel >= 10) {
+                endGame(true);
+                return;
+            }
+
+            document.getElementById('level-indicator').textContent = `Nivel: ${currentLevel + 1}/10`;
+            updateLivesUI();
+
+            const currentData = quizData[currentLevel];
+            document.getElementById('question-box').textContent = currentData.q;
+            
+            const optionsBox = document.getElementById('options-box');
+            optionsBox.innerHTML = "";
+
+            currentData.options.forEach((opt, index) => {
+                const button = document.createElement('button');
+                button.className = "option-btn";
+                button.textContent = `${index + 1}. ${opt}`;
+                button.onclick = () => checkAnswer(index);
+                optionsBox.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedIndex) {
+            const correctIndex = quizData[currentLevel].correct;
+            const body = document.body;
+
+            // Bloquear clics momentáneos
+            document.querySelectorAll('.option-btn').forEach(btn => btn.disabled = true);
+
+            if (selectedIndex === correctIndex) {
+                // Destello Verde
+                body.classList.add('correct-flash');
+                setTimeout(() => {
+                    body.classList.remove('correct-flash');
+                    currentLevel++;
+                    loadLevel();
+                }, 600);
+            } else {
+                // Destello Rojo
+                body.classList.add('incorrect-flash');
+                lives--;
+                setTimeout(() => {
+                    body.classList.remove('incorrect-flash');
+                    if (lives <= 0) {
+                        endGame(false);
+                    } else {
+                        currentLevel++;
+                        loadLevel();
+                    }
+                }, 600);
+            }
+        }
+
+        function updateLivesUI() {
+            let heartsHtml = "";
+            for (let i = 0; i < 3; i++) {
+                heartsHtml += i < lives ? "❤️ " : "🖤 ";
+            }
+            document.getElementById('lives-indicator').innerHTML = heartsHtml;
+        }
+
+        function endGame(isVictory) {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+
+            const title = document.getElementById('end-title');
+            const message = document.getElementById('end-message');
+
+            if (isVictory) {
+                title.textContent = "🏆 ¡Gesta Completada! 🏆";
+                message.textContent = `¡Lo habéis logrado! Con vuestro ${chosenAvatar} y vuestro dominio absoluto sobre la anatomía de piernas y pies, habéis ascendido al rango de Gran Maestro del Gremio Artístico medieval.`;
+            } else {
+                title.textContent = "💀 Derrota en el Camino 💀";
+                message.textContent = `Vuestras vidas se han agotado en el nivel ${currentLevel + 1}. Vuestra comprensión de las estructuras anatómicas flaqueó ante los misterios del dibujo. ¡Regresad a los pergaminos de estudio e intentadlo de nuevo!`;
+            }
+        }
+
+        function resetGame() {
+            currentLevel = 0;
+            lives = 3;
+            chosenAvatar = "";
+            document.querySelectorAll('.avatar-option').forEach(opt => opt.classList.remove('selected'));
+            document.getElementById('start-btn').disabled = true;
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
